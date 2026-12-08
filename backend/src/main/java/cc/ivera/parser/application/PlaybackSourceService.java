@@ -56,7 +56,8 @@ public class PlaybackSourceService {
 
     public Resolved resolve(String url, String formatId, String title, User user) {
         boolean mergeRequest = formatId != null && formatId.contains("+");
-        if (mergeRequest && Platform.from(url) != Platform.YOUTUBE) {
+        Platform requestPlatform = Platform.from(url);
+        if (mergeRequest && requestPlatform != Platform.YOUTUBE && requestPlatform != Platform.BILIBILI) {
             throw new BusinessException("该清晰度需要音视频合并，暂不支持在线播放，请下载后观看");
         }
         String pageUrl = url;
@@ -205,6 +206,17 @@ public class PlaybackSourceService {
                 throw new BusinessException("镜像视频流不可用，请重新解析后再试");
             }
             return build(url, direct, "https://www.youtube.com/", null, true, title);
+        }
+        if (platform == Platform.BILIBILI) {
+            String cookies = cookieService.findContent(user, Platform.BILIBILI);
+            if (mergeRequest) {
+                // 高清 DASH 音视频分离：与 YouTube 一致，后台 yt-dlp 合并落盘后播本地文件
+                return new Resolved(URI.create(url), "merge", "video/mp4", false, false,
+                        "https://www.bilibili.com/", cookies, UA, title);
+            }
+            // B 站 CDN 强制校验 Referer/UA，缺了会 403，必须随代理请求带上
+            return build(url, ytDlp.directUrl(url, formatId, cookies),
+                    "https://www.bilibili.com/", cookies, false, title);
         }
         String cookies = cookieService.findContent(user, platform);
         return build(url, ytDlp.directUrl(url, formatId, cookies), null, cookies, false, title);
