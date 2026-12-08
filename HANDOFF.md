@@ -2,6 +2,24 @@
 
 > 更新时间：2026-11-25（Asia/Shanghai）
 
+## 2026-12-08 本轮：B 站在线播放落地（release 分支）
+
+**目标**：`bilibili.com/video/BV...` 解析后可在线播放（此前仅能下载）。
+
+**改动**
+- `PlaybackSourceService`：merge 门禁由「仅 YouTube」放宽为「YouTube / Bilibili」；新增 BILIBILI 分支——`formatId` 含 `+` 的高清 DASH 分离格式走 `mode=merge`（复用 YouTube 的 yt-dlp 合并落盘 + prepare 轮询），单流格式走 `ytDlp.directUrl` 并带 `Referer: https://www.bilibili.com/`（B 站 CDN 缺 Referer/UA 会 403）
+- `VideoResult.vue`：新增 `canMergePlay`（YouTube 或 Bilibili），`canPlay()` 与 `playBlockedReason` 改用它，B 站 `needsMerge` 格式不再被前端禁用
+
+**验证**
+- `mvn -q clean install -DskipTests -pl backend -am` → Exit 0（此前 `NoClassDefFoundError: MagnetV2ParseJob` 由 target 陈旧 class 引起，clean 后消失）
+- `npm run build` → Exit 0（✓ built in 4.83s）
+- 后端已重启于 8082，`/api/wallpaper` HTTP 200；前端 dev 5173 运行中（HMR 自动生效）
+- **未验证**：登录态下的端到端播放（`/api/play/ticket` → merge 准备进度 → 播放）。高清格式需先整段合并落盘，准备耗时与视频大小相关
+
+**其它**：`infra/native-v2/certs/generate-certs.sh` 等 3 个 shell 脚本由 CRLF 转 LF，修复 `nv2-certs` 退出 127（`bash\r` 不存在）；当前 4 个 nv2 容器均 healthy
+
+---
+
 ## 本轮目标
 
 1. 解决 NetMirror 在线播放（`https://netmirror.gold/tv/12068/?embed=1`）在前端界面报错「该格式暂不支持在线播放」且「在线播放」按钮呈灰色禁用状态的问题。
