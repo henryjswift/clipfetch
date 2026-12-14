@@ -512,6 +512,22 @@ public class YtDlpService {
     }
 
     /**
+     * 解析 ffmpeg 可执行文件路径（配置可为目录或可执行文件），供 DownloadService 后处理兜底使用。
+     */
+    public String ffmpegExecutable() {
+        String exeName = System.getProperty("os.name", "").toLowerCase().contains("win") ? "ffmpeg.exe" : "ffmpeg";
+        String resolved = resolveExecutable(ffmpegLocation, exeName);
+        return resolved != null ? resolved : exeName;
+    }
+
+    /**
+     * 外部下载器（aria2c）是否可用：供 DownloadService 在其失败时决定是否用原生下载器兜底重试。
+     */
+    public boolean externalDownloaderEnabled() {
+        return resolveExecutable(aria2cPath, "aria2c.exe") != null;
+    }
+
+    /**
      * 供 DownloadService 给子进程注入 deno/aria2c 所在目录
      */
     public void enhanceEnvironment(ProcessBuilder pb) {
